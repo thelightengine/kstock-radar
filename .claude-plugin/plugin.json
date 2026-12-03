@@ -1,0 +1,10 @@
+{
+  "name": "kstock-radar",
+  "version": "0.1.0",
+  "description": "공시 레이더: DART filings for every KOSPI/KOSDAQ company, sorted by type with plain-Korean descriptions and source links. A data tool, not investment advice.",
+  "author": { "name": "The Light Engine", "url": "https://github.com/thelightengine" },
+  "homepage": "https://github.com/thelightengine/kstock-radar",
+  "repository": "https://github.com/thelightengine/kstock-radar",
+  "license": "MIT",
+  "keywords": ["korea", "kospi", "kosdaq", "dart", "공시", "stocks", "data"]
+}

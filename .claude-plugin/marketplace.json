@@ -1,0 +1,14 @@
+{
+  "name": "thelightengine",
+  "owner": { "name": "The Light Engine", "url": "https://github.com/thelightengine" },
+  "description": "Claude Code plugins by The Light Engine",
+  "plugins": [
+    {
+      "name": "kstock-radar",
+      "source": "./",
+      "description": "공시 레이더: DART filings for every KOSPI/KOSDAQ company, sorted by type with plain-Korean descriptions and source links.",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}
