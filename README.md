@@ -34,6 +34,20 @@ Claude Code에서 평소처럼 말하면 됩니다.
 
 (위 숫자와 회사는 예시입니다.)
 
+## 기업 팩트시트 (무료 계정: 매달 5개 기업)
+
+"삼성전자 팩트시트 보여 줘"라고 하면 한 회사를 한 장으로 정리합니다. 전 영업일 종가, 시가총액, 1개월·3개월·1년 주가 변화,
+PER·PBR, 최근 1년 매출·이익, 이익률, ROE, 부채비율, 분기 실적(전년 같은 분기 대비), 같은 업종과 시장 전체에서
+각 값이 몇 번째 백분위인지, 1년 주식 수 증가(희석), 임원·주요주주 거래, 최근 6개월 공시를 출처와 함께 보여 줍니다.
+
+- 자료는 The Light Engine이 매일 밤 공개 자료(OpenDART, 공공데이터포털 주식시세)로 미리 계산해 둡니다.
+  OpenDART 키가 없어도 됩니다.
+- GitHub 계정으로 로그인합니다. Claude에게 "로그인해 줘"라고 하면 코드를 보여 주고, github.com/login/device 에 입력하면 됩니다.
+  로그인 정보는 내 컴퓨터의 `~/.kstock/account.json`에만 저장됩니다(본인만 읽기 가능).
+- 무료 계정은 매달(한국 시간) 5개 기업까지 열 수 있고, 이미 연 기업은 그달 안에 다시 봐도 세지 않습니다.
+  한도 없이 쓰려면 [Pro](https://thelightengine.github.io/kstock/)가 있습니다.
+- 백분위는 값의 크기일 뿐 좋고 나쁨이 아닙니다. 부채비율이 높아도 백분위는 높게 나옵니다.
+
 ## 설치
 
 1. Claude Code에서:
@@ -75,9 +89,12 @@ python3 -m kstock radar --days 7 --min-level 2          # 최근 7일, 눈여겨
 python3 -m kstock company 삼성전자 --days 180
 python3 -m kstock watch add 삼성전자 SK하이닉스
 python3 -m kstock radar --format json                   # 다른 분석에 쓸 JSON
+python3 -m kstock login                                 # GitHub 로그인 시작 (코드 표시), 승인 후 login --wait
+python3 -m kstock fact 삼성전자                          # 기업 팩트시트
+python3 -m kstock plan                                  # 내 플랜과 이번 달 사용량
 ```
 
-테스트: `python3 tests/test_kstock.py` (인터넷·키 없이 동작)
+테스트: `python3 tests/test_kstock.py`, `python3 tests/test_factsheet.py` (인터넷·키 없이 동작)
 
 ---
 

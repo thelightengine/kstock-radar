@@ -9,6 +9,13 @@
   company 삼성전자 [--days 180] [--min-level 1]
   watch add 삼성전자 000660  |  watch remove 삼성전자  |  watch list
   Add --format json to radar/company for machine-readable output.
+
+  The Light Engine account (fact sheets; no OpenDART key needed):
+  login                      start GitHub sign-in: prints a code to enter at github.com/login/device
+  login --wait               finish sign-in after the code was entered (waits up to ~10 minutes)
+  logout                     sign out on this computer and end the session
+  plan                       your plan and this month's free fact sheets used
+  fact 삼성전자 [--format json]  기업 팩트시트 (free: 5 companies a month, re-opening one is free)
 """
 
 import argparse
@@ -17,7 +24,7 @@ import json
 import sys
 from datetime import date, timedelta
 
-from . import __version__, companies, config, http, radar, store
+from . import __version__, account, companies, config, factsheet, http, radar, store
 
 
 def _date(s):
@@ -102,6 +109,51 @@ def cmd_watch(args, db):
     return status
 
 
+def cmd_login(args):
+    if args.wait:
+        login = account.login_wait()
+        if login is None:
+            print("아직 GitHub 승인이 확인되지 않았습니다. 코드를 입력했다면 login --wait 를 다시 실행해 주세요.")
+            return 1
+        print(f"로그인했습니다: {login}")
+        return cmd_plan(args)
+    acct = account.saved()
+    if acct and not args.again:
+        print(f"이미 로그인되어 있습니다: {acct['login']} (다른 계정은 logout 후 다시 login)")
+        return 0
+    uri, code, expires = account.login_start()
+    print(f"1. {uri} 를 브라우저에서 여세요.\n2. 코드 {code} 를 입력하고 승인하세요 ({expires // 60}분 안에).\n"
+          "   GitHub 화면의 위치가 Tokyo 등으로 보이면, 로그인을 처리하는 Cloudflare 서버 위치입니다.\n"
+          "3. 승인한 뒤: python3 -m kstock login --wait")
+    return 0
+
+
+def cmd_logout(args):
+    login = account.logout()
+    print(f"로그아웃했습니다: {login}" if login else "로그인되어 있지 않습니다.")
+    return 0
+
+
+def cmd_plan(args):
+    m = account.me()
+    login = m["account"]["login"]
+    if m["plan"] == "pro":
+        print(f"{login} · Pro · 기업 팩트시트 한도 없음")
+        return 0
+    used, limit = (m.get("used") or {}).get("factsheet", 0), (m.get("limits") or {}).get("factsheet")
+    print(f"{login} · 무료 · 이번 달({m['month']}) 기업 팩트시트 {used}/{limit}개 사용\n"
+          f"이미 연 기업은 그달 안에 다시 봐도 세지 않습니다. 매달 1일(한국 시간) 다시 열립니다.\n"
+          f"Pro(한도 없음): {m.get('upgrade_url')}")
+    return 0
+
+
+def cmd_fact(args):
+    code = factsheet.resolve(" ".join(args.name))
+    doc = factsheet.fetch(code)
+    print(json.dumps(doc, ensure_ascii=False, indent=1) if args.format == "json" else factsheet.render(doc))
+    return 0
+
+
 def parser():
     p = argparse.ArgumentParser(prog="python3 -m kstock", description="공시 레이더: DART 공시를 모아 정리합니다.")
     p.add_argument("--version", action="version", version=f"kstock {__version__}")
@@ -127,6 +179,16 @@ def parser():
     w = sub.add_parser("watch", help="관심 종목 관리")
     w.add_argument("action", choices=["add", "remove", "list"])
     w.add_argument("names", nargs="*")
+
+    lg = sub.add_parser("login", help="GitHub 계정으로 로그인 (기업 팩트시트용)")
+    lg.add_argument("--wait", action="store_true", help="코드를 입력한 뒤 로그인 마무리")
+    lg.add_argument("--again", action="store_true", help="로그인되어 있어도 새로 로그인")
+    sub.add_parser("logout", help="이 컴퓨터에서 로그아웃")
+    sub.add_parser("plan", help="내 플랜과 이번 달 사용량")
+
+    f = sub.add_parser("fact", help="기업 팩트시트: 재무·업종 내 위치·지분 희석·내부자 거래·공시")
+    f.add_argument("name", nargs="+", help="회사 이름 또는 종목코드")
+    f.add_argument("--format", choices=["md", "json"], default="md")
     return p
 
 
@@ -138,12 +200,20 @@ def main(argv=None):
     try:
         if args.cmd == "setup":
             return cmd_setup(args)
+        if args.cmd in ("login", "logout", "plan", "fact"):
+            return {"login": cmd_login, "logout": cmd_logout, "plan": cmd_plan, "fact": cmd_fact}[args.cmd](args)
         db = store.connect()
         return {"radar": cmd_radar, "company": cmd_company, "watch": cmd_watch}[args.cmd](args, db)
     except config.ConfigError as e:
         print(e)
         return 1
     except companies.NotFound as e:
+        print(e)
+        return 1
+    except account.LimitReached as e:
+        print(f"{e}\nPro로 바꾸기: {e.upgrade_url}" if e.upgrade_url else e)
+        return 3
+    except (account.LoginRequired, account.ApiError) as e:
         print(e)
         return 1
     except http.FetchError as e:

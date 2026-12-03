@@ -117,8 +117,13 @@ def find(db, query):
         if row:
             return row
         raise NotFound(f"'{q}' 종목코드를 찾지 못했습니다.")
+    return match(db.execute("SELECT * FROM companies").fetchall(), q)
+
+
+def match(rows, query):
+    """The one company in rows (each with name, stock_code, active) that query names, or NotFound."""
+    q = (query or "").strip()
     want = _norm(ALIASES.get(q.replace(" ", ""), q))
-    rows = db.execute("SELECT * FROM companies").fetchall()
     exact = [r for r in rows if _norm(r["name"]) == want]
     part = exact or [r for r in rows if want and (want in _norm(r["name"]) or _in_order(want, _norm(r["name"])))]
     live = [r for r in part if r["active"]]
